@@ -17,7 +17,12 @@ Skopiuj `.env.example` do `.env.local` i uzupełnij `NOTION_API_KEY`. Identyfika
 2. Uzupełnij `NOTION_API_KEY`.
 3. `npm run dev`
 
-## Bezpieczeństwo danych
+## Bezpieczeństwo
+- Dostęp do wdrożeń Vercel jest chroniony przez Vercel Authentication (SSO Protection) dla wszystkich domen i środowisk projektu.
+- Ochrona SSO jest kontrolą dostępu na poziomie wdrożenia; nie udostępniaj danych TECHDATA przez inne hosty, proxy ani publiczne kopie API.
+- Aplikacja nie wysyła tokenu Notion do przeglądarki. Sekret pozostaje po stronie serwera.
+- Odpowiedzi API są oznaczone `Cache-Control: private, no-store`.
+- Nagłówki bezpieczeństwa ograniczają osadzanie aplikacji w ramkach, sniffing MIME i zbędne uprawnienia przeglądarki.
 - `pending-review` i `blocked` nie mogą zasilać odpowiedzi AI ani wyświetlania załączników.
 - `OEM-link-only` oznacza wyłącznie link do oficjalnego źródła.
 - Nie importuj dokumentów VIDA/OEM bez potwierdzonych praw.
@@ -27,6 +32,7 @@ Skopiuj `.env.example` do `.env.local` i uzupełnij `NOTION_API_KEY`. Identyfika
 ## Status integracji
 - Schematy Notion i relacje: utworzone.
 - Identyfikatory data sources w Vercel: skonfigurowane.
-- API i UI read-only: przygotowane na branchu `feature/notion-integration`.
-- Token `NOTION_API_KEY`: wymagany do rzeczywistego odczytu.
-- Testy E2E i deployment: oczekują na sekret i build Preview.
+- API i UI read-only: działają na branchu integracyjnym.
+- Token `NOTION_API_KEY`: skonfigurowany jako sekret Vercel.
+- Pierwsze rekordy techniczne: jeszcze nie dodane.
+- Produkcja: niepublikowana.

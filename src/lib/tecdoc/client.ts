@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const id = z.coerce.number().int().positive();
+const yearMonth = z.object({ year: z.number().int().optional(), month: z.number().int().optional() }).passthrough();
 const envelope = z.object({ code: z.number().optional(), error: z.boolean().optional(), msg: z.string().optional() }).passthrough();
 
 export class TecdocApiError extends Error {
@@ -48,30 +49,38 @@ async function get<T>(path: string, params: Record<string, string | number | und
   return result.data[key] as T;
 }
 
+const vehicleType = z.object({ vehiclesTypeId: id, vehiclesTypeName: z.string() }).passthrough();
 const brand = z.object({ brandId: id, brandName: z.string(), image: z.string().optional() }).passthrough();
-const model = z.object({ modelId: id, modelName: z.string() }).passthrough();
+const model = z.object({ modelId: id, modelName: z.string(), constrFrom: yearMonth.optional(), constrTo: yearMonth.optional(), image: z.string().optional() }).passthrough();
 const vehicle = z.object({
-  vehicleId: id, vehicleName: z.string().optional(), motorCode: z.string().optional(),
-  powerHp: z.number().optional(), powerKw: z.number().optional(), cylinderCapacityCcm: z.number().optional(),
-  fuelType: z.string().optional(), fuelTypeProcess: z.string().optional(), constructionType: z.string().optional(),
-  constrFrom: z.string().optional(), constrTo: z.string().optional(),
+  vehicleId: id, vehicleName: z.string().optional(), firstCountry: z.string().optional(),
+  constrFrom: yearMonth.optional(), constrTo: yearMonth.optional(),
+  powerHp: z.string().optional(), powerKw: z.string().optional(),
+  cylinderCapacityCcm: z.number().optional(), cylinderCapacityLiter: z.number().optional(),
+  constructionType: z.string().optional(), fuelType: z.string().optional(),
+  fuelTypeProcess: z.string().optional(), impulsionType: z.string().optional(),
+  motorType: z.string().optional(), motorCode: z.string().optional(),
 }).passthrough();
 const shortcut = z.object({ shortCutId: id, shortCutName: z.string() }).passthrough();
 const group = z.object({ groupId: id, groupName: z.string(), hasChilds: z.boolean().optional(), parentGroupId: z.number().nullable().optional() }).passthrough();
 const part = z.object({ partId: id, partName: z.string().optional(), partArticle: z.string().optional(), brandName: z.string().optional(), brandId: z.number().optional(), nodeId: z.number().optional(), partLinkId: z.number().optional() }).passthrough();
+const partDetail = z.object({
+  partId: id, photo: z.unknown().optional(), images: z.unknown().optional(), partProperty: z.unknown().optional(),
+  partInfo: z.unknown().optional(), oem: z.array(z.object({ brandName: z.string().optional(), article: z.string().optional() })).optional(),
+  eanNumber: z.array(z.string()).optional(),
+}).passthrough();
 
 export const tecdoc = {
+  vehicleTypes: () => get("vehiclestypes/", {}, vehicleType, "VehiclesTypes"),
   brands: (vehiclesTypeId?: number) => get("brands/", { vehiclesTypeId }, brand, "Brands"),
   brandInfo: (vehiclesTypeId: number, brandId: number) => get("brand-info/", { vehiclesTypeId, brandId }, brand),
   years: (vehiclesTypeId: number, brandId: number) => get("years/", { vehiclesTypeId, brandId }, z.number().int(), "Years"),
   models: (vehiclesTypeId: number, brandId: number) => get("models/", { vehiclesTypeId, brandId }, model, "Models"),
-  vehicles: (vehiclesTypeId: number, brandId: number, modelId: number) => get("vehicles/", { vehiclesTypeId, brandId, modelId }, vehicle, "Vehicles"),
+  vehicles: (vehiclesTypeId: number, brandId: number, year: number) => get("vehicles/", { vehiclesTypeId, brandId, year }, vehicle, "Vehicles"),
   shortcuts: (vehiclesTypeId: number, vehicleId: number) => get("shortcuts/", { vehiclesTypeId, vehicleId }, shortcut, "ShortCut"),
   groups: (vehiclesTypeId: number, vehicleId: number, shortCutId?: number) => get("groups/", { vehiclesTypeId, vehicleId, shortCutId }, group, "Groups"),
-  parts: (vehiclesTypeId: number, vehicleId: number, groupId: number) => get("parts/", { vehiclesTypeId, vehicleId, groupId }, part, "Parts"),
-  part: (vehiclesTypeId: number, partId: number, partLinkId?: number) => get("part/", { vehiclesTypeId, partId, partLinkId }, z.object({
-    partId: id, photo: z.unknown().optional(), images: z.unknown().optional(), partProperty: z.unknown().optional(),
-    partInfo: z.unknown().optional(), oem: z.array(z.object({ brandName: z.string().optional(), article: z.string().optional() })).optional(),
-    eanNumber: z.array(z.string()).optional(),
-  }).passthrough()),
+  parts: (vehiclesTypeId: number, brandId: number, modelId: number, vehicleId: number, groupId: number) =>
+    get("parts/", { vehiclesTypeId, brandId, modelId, vehicleId, groupId }, part, "Parts"),
+  part: (vehiclesTypeId: number, brandId: number, modelId: number, vehicleId: number, partId: number, partLinkId?: number) =>
+    get("part/", { vehiclesTypeId, brandId, modelId, vehicleId, partId, partLinkId }, partDetail),
 };

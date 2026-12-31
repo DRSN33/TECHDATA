@@ -1,30 +1,46 @@
 # TECHDATA — WarsztatTech
 
-Osobna aplikacja PWA dla warsztatu: katalog pojazdów, procedury napraw, źródła i dokumenty.
-Szkielet nie zawiera danych OEM ani nieautoryzowanych materiałów VIDA.
+Osobna aplikacja PWA dla warsztatu: katalog pojazdów, procedury napraw, źródła i dokumenty techniczne.
 
-## Założenia
+## Architektura
 - Next.js App Router + TypeScript.
-- Notion API jako źródło prawdy dla własnych rekordów TECHDATA.
-- Bez równoległej bazy SQL.
-- Każda treść techniczna musi mieć jawne źródło i status prawny.
-- Brak zweryfikowanych danych: „do weryfikacji w dokumentacji serwisowej”.
-- Brak wdrożenia produkcyjnego przed audytem praw, konfiguracją i testami.
+- Notion API jako jedyne źródło prawdy dla własnych rekordów TECHDATA.
+- Cztery dedykowane data sources: Vehicles, Procedures, Sources, Documents.
+- Odczyt aplikacji przez serwerowy endpoint `GET /api/techdata?resource=vehicles|procedures|sources|documents`.
+- Adapter TecDoc znajduje się w `src/lib/tecdoc/client.ts`; jest serwerowym klientem bez wystawiania kluczy do przeglądarki.
+- Brak równoległej bazy SQL.
 
-## Start
+## Konfiguracja
+Skopiuj `.env.example` do `.env.local`. Uzupełnij `NOTION_API_KEY`; token musi mieć dostęp do wszystkich czterech baz. Identyfikatory data sources są już wpisane.
+
+Integracja TecDoc pozostaje opcjonalna. Po uzyskaniu aktywnego, licencjonowanego dostępu uzupełnij `TECDOC_API_BASE_URL`, `TECDOC_API_ID` i `TECDOC_API_KEY`. Adres `api.example.com` z dokumentacji jest placeholderem i nie może być użyty jako produkcyjny endpoint. Nie wpisuj danych logowania do repozytorium.
+
+## Uruchomienie
 1. `npm install`
-2. Skopiuj `.env.example` do `.env.local`.
-3. Uzupełnij sekret Notion i identyfikatory baz po ich utworzeniu.
-4. `npm run dev`
+2. Uzupełnij `NOTION_API_KEY`.
+3. `npm run dev`.
+
+## Bezpieczeństwo i prawa do danych
+- Dostęp do wdrożeń Vercel jest chroniony przez Vercel Authentication (SSO Protection).
+- Sekrety Notion i TecDoc pozostają po stronie serwera.
+- Odpowiedzi API TECHDATA są oznaczone `Cache-Control: private, no-store`.
+- Nie udostępniaj danych TECHDATA przez inne hosty, proxy ani publiczne kopie API.
+- Nie importuj dokumentów VIDA/OEM ani danych katalogowych bez potwierdzonych praw.
+- `pending-review` i `blocked` nie mogą zasilać odpowiedzi AI ani wyświetlania załączników.
+- `OEM-link-only` oznacza wyłącznie link do oficjalnego źródła.
+- Brak potwierdzonej normy, momentu lub specyfikacji oznacza „do weryfikacji w dokumentacji serwisowej”.
+- Dane klientów i zleceń pozostają w kanonicznych bazach BIURO; TECHDATA nie tworzy ich kopii.
+
+## Adapter TecDoc — zakres i ograniczenia
+- Klient wykonuje wyłącznie żądania GET, z limitem czasu 12 s i walidacją odpowiedzi przez Zod.
+- Obsługiwane przepływy: marki, dane marki, lata, modele, warianty pojazdów, skróty, grupy, lista części i szczegóły części.
+- Kody API 402 i 423 są mapowane na czytelne błędy.
+- Struktura grup nie jest rekonstruowana tylko z `parentGroupId`: przykłady dokumentacji zwracają null, mimo że `hasChilds` bywa true.
+- Kompatybilność części wymaga weryfikacji na podstawie pełnego wariantu pojazdu i danych dostawcy. Samo OE/EAN nie jest dowodem dopasowania.
+- Brak automatycznego zapisu kopii katalogu TecDoc do Notion. Retencja i wyświetlanie danych wymagają potwierdzenia licencji.
 
 ## Status
-- UI startowe i model domenowy: przygotowane.
-- Konfiguracja klienta Notion: przygotowana, wymaga sekretu i ID baz.
-- Dane OEM: celowo niezaładowane.
-- Testy/build: do wykonania po instalacji zależności.
-
-## Następne kroki
-1. Skonfigurować Notion i sprawdzić odczyt.
-2. Dodać procedury autorskie lub legalnie licencjonowane.
-3. Dodać testy źródeł i zgodności silnika.
-4. Dopiero potem uruchomić Vercel Preview.
+- Notion: schematy czterech baz i pierwsze autorskie procedury utworzone.
+- Integracja Notion: branch `feature/notion-integration`, PR #2 otwarty.
+- Adapter TecDoc: warstwa kliencka dodana na branchu integracyjnym; wymaga testu kompilacji i aktywnych danych dostępowych.
+- Produkcja: nie zmieniana przez te prace.
